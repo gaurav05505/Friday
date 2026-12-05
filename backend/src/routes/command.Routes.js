@@ -1,9 +1,9 @@
-import express from 'express'
-import {handleCommand} from '../controller/command.Controller.js'
+import express from 'express';
+import { handleAskAI, handleCommand } from '../controller/command.Controller.js';
 
+const router = express.Router();
 
-const router = express.Router(); 
+router.post('/command', handleCommand);
+router.post('/ask', handleAskAI);
 
-router.post('/command' , handleCommand); 
-
-export default router;  
+export default router;
