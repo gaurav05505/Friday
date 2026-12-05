@@ -30,7 +30,7 @@ interface WindowWithSpeech extends Window {
   webkitSpeechRecognition?: SpeechRecognitionCtor;
 }
 
-const TTS_API_URL = 'http://localhost:3000/api/speak';
+const TTS_API_URL = 'http://localhost:5000/api/speak';
 const BACKEND_TTS_TIMEOUT_MS = 2200;
 const BACKEND_RETRY_COOLDOWN_MS = 30000;
 

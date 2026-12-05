@@ -249,7 +249,14 @@ export const App = () => {
             pushToast(result.toastMessage, 'Frontend simulation active', 'gold');
           }
         } else {
-          replyText = await aiService.generateReply(trimmed);
+          const recentHistory = transcript
+            .slice(0, 6)
+            .reverse()
+            .map((entry) => ({
+              role: entry.role,
+              content: entry.text,
+            }));
+          replyText = await aiService.generateReply(trimmed, recentHistory);
         }
 
         appendTranscript({
@@ -274,7 +281,7 @@ export const App = () => {
         speakOutput(errorMessage);
       }
     },
-    [appendTranscript, pushToast, settings.autoOpenWebsites, speakOutput]
+    [appendTranscript, pushToast, settings.autoOpenWebsites, speakOutput, transcript]
   );
 
   const handleToggleVoice = useCallback(() => {
