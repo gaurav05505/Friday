@@ -1,5 +1,6 @@
 import {
   Activity,
+  Eye,
   History,
   Home,
   MessageSquareText,
@@ -24,6 +25,7 @@ const NAV_ITEMS: Array<{
   { id: 'home', label: 'Home', icon: Home },
   { id: 'command', label: 'Command', icon: Terminal },
   { id: 'voice', label: 'Voice', icon: Mic },
+  { id: 'vision', label: 'Vision', icon: Eye },
   { id: 'chat', label: 'Chat Log', icon: MessageSquareText },
   { id: 'history', label: 'App History', icon: History },
   { id: 'system', label: 'System', icon: Activity },
@@ -105,7 +107,7 @@ export const Sidebar = ({ active, onSelect }: SidebarProps) => {
       <div className="px-3 pt-3 border-t border-[rgba(255,200,120,0.08)] flex items-center gap-3 overflow-hidden">
         <span className="h-2 w-2 shrink-0 rounded-full bg-[#FFB020]/80 shadow-[0_0_8px_#FFB020]" />
         <span className="font-mono-tech text-[10px] tracking-wider text-[#8C867A] whitespace-nowrap opacity-0 group-hover/sidebar:opacity-100 transition-opacity duration-200">
-          LOCAL SIMULATED
+          WINDOWS + VISION
         </span>
       </div>
     </motion.aside>

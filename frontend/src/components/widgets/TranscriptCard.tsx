@@ -123,12 +123,27 @@ export const TranscriptCard = ({ entries, onOpenChatLog }: TranscriptCardProps) 
                 </div>
 
                 <p className="text-xs leading-relaxed text-[#F4EFE6]/95">
-                  {isLatestAssistant ? (
+                  {entry.streaming ? (
+                    <span>
+                      {entry.text || 'Thinking...'}
+                      <span className="inline-block w-1.5 h-3.5 ml-0.5 align-middle bg-[#FFB020] animate-pulse" />
+                    </span>
+                  ) : isLatestAssistant && !entry.fromStream ? (
                     <TypewriterText key={entry.id} text={entry.text} />
                   ) : (
                     entry.text
                   )}
                 </p>
+
+                {entry.screenshotDataUrl && (
+                  <div className="mt-2 overflow-hidden rounded-xl border border-[rgba(255,200,120,0.18)] bg-black/40">
+                    <img
+                      src={entry.screenshotDataUrl}
+                      alt="Captured Windows desktop screenshot"
+                      className="w-full max-h-32 object-cover object-top"
+                    />
+                  </div>
+                )}
               </motion.div>
             );
           })

@@ -10,14 +10,19 @@ import { CommandBar } from '../components/widgets/CommandBar';
 import { TranscriptCard } from '../components/widgets/TranscriptCard';
 import { SystemInfoCard } from '../components/widgets/SystemInfoCard';
 import { RecentAppsCard } from '../components/widgets/RecentAppsCard';
+import { AgentExecutionCard } from '../components/widgets/AgentExecutionCard';
+import type { AgentTaskSnapshot } from '../types/friday';
 
 interface HomeViewProps {
   coreState: CoreState;
   isBooting: boolean;
   inputValue: string;
+  interimTranscript: string;
   onInputChange: (val: string) => void;
   onExecuteCommand: (text: string) => void;
   onToggleVoice: () => void;
+  onCoreClick: () => void;
+  onStopSpeaking: () => void;
   speechSupported: boolean;
   transcript: TranscriptEntry[];
   appHistory: AppHistoryEntry[];
@@ -26,15 +31,24 @@ interface HomeViewProps {
   clock: string;
   dateLabel: string;
   onNavigate: (section: NavSection) => void;
+  agentTask: AgentTaskSnapshot | null;
+  onAgentPause: () => Promise<void>;
+  onAgentResume: () => Promise<void>;
+  onAgentCancel: () => Promise<void>;
+  onAgentApprove: () => Promise<void>;
+  onAgentClarify: (response: string) => Promise<void>;
 }
 
 export const HomeView = ({
   coreState,
   isBooting,
   inputValue,
+  interimTranscript,
   onInputChange,
   onExecuteCommand,
   onToggleVoice,
+  onCoreClick,
+  onStopSpeaking,
   speechSupported,
   transcript,
   appHistory,
@@ -43,6 +57,12 @@ export const HomeView = ({
   clock,
   dateLabel,
   onNavigate,
+  agentTask,
+  onAgentPause,
+  onAgentResume,
+  onAgentCancel,
+  onAgentApprove,
+  onAgentClarify,
 }: HomeViewProps) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 xl:gap-6 items-stretch h-full min-h-0">
@@ -61,7 +81,7 @@ export const HomeView = ({
           <CoreOrb
             state={coreState}
             isBooting={isBooting}
-            onClick={onToggleVoice}
+            onClick={onCoreClick}
             size="hero"
           />
         </div>
@@ -69,12 +89,17 @@ export const HomeView = ({
         <div className="w-full shrink-0">
           <CommandBar
             value={inputValue}
+            interimTranscript={interimTranscript}
             onChange={onInputChange}
             onSubmit={onExecuteCommand}
             onToggleVoice={onToggleVoice}
+            onStopSpeaking={onStopSpeaking}
             coreState={coreState}
             speechSupported={speechSupported}
           />
+        </div>
+        <div className="w-full max-w-2xl shrink-0">
+          <AgentExecutionCard task={agentTask} onPause={onAgentPause} onResume={onAgentResume} onCancel={onAgentCancel} onApprove={onAgentApprove} onClarify={onAgentClarify} />
         </div>
       </div>
 

@@ -1,7 +1,10 @@
 import {
+  Calculator,
   Code2,
   Compass,
+  FileText,
   FolderGit2,
+  FolderOpen,
   Globe,
   Music,
   NotebookPen,
@@ -27,6 +30,12 @@ export const AppIcon = ({
       return <Code2 size={size} className="text-[#FFE2A8]" />;
     case 'chrome':
       return <Compass size={size} className="text-[#FFB020]" />;
+    case 'notepad':
+      return <FileText size={size} className="text-[#FFE2A8]" />;
+    case 'calculator':
+      return <Calculator size={size} className="text-[#FFB020]" />;
+    case 'explorer':
+      return <FolderOpen size={size} className="text-[#FFE2A8]" />;
     case 'github':
       return <FolderGit2 size={size} className="text-[#F4EFE6]" />;
     case 'terminal':

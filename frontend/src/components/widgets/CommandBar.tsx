@@ -1,4 +1,4 @@
-import { ArrowUp, Mic, MicOff, Sparkles } from 'lucide-react';
+import { ArrowUp, Mic, MicOff, Sparkles, Square } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useRef, useEffect } from 'react';
 import type { CoreState } from '../../types/friday';
@@ -7,27 +7,31 @@ import { FRIDAY_TOKENS } from '../../styles/tokens';
 
 interface CommandBarProps {
   value: string;
+  interimTranscript?: string;
   onChange: (val: string) => void;
   onSubmit: (text: string) => void;
   onToggleVoice: () => void;
+  onStopSpeaking?: () => void;
   coreState: CoreState;
   speechSupported: boolean;
   quickChips?: string[];
 }
 
 const DEFAULT_CHIPS = [
+  'What is on my screen?',
+  'Open Notepad',
+  'Open Calculator',
+  'Take a screenshot of my desktop',
   'Open YouTube',
-  'Open Spotify',
-  'Search the web',
-  'Open VS Code',
-  'What time is it?',
 ];
 
 export const CommandBar = ({
   value,
+  interimTranscript = '',
   onChange,
   onSubmit,
   onToggleVoice,
+  onStopSpeaking,
   coreState,
   speechSupported,
   quickChips = DEFAULT_CHIPS,
@@ -36,10 +40,10 @@ export const CommandBar = ({
   const prefersReduced = useReducedMotion();
   const isListening = coreState === 'listening';
   const isThinking = coreState === 'thinking';
+  const isSpeaking = coreState === 'speaking';
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ctrl+K or Cmd+K focuses command input
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         inputRef.current?.focus();
@@ -54,6 +58,8 @@ export const CommandBar = ({
     if (!value.trim() || isThinking) return;
     onSubmit(value);
   };
+
+  const displayValue = isListening && interimTranscript ? interimTranscript : value;
 
   return (
     <motion.div
@@ -81,19 +87,33 @@ export const CommandBar = ({
           <input
             ref={inputRef}
             type="text"
-            value={value}
+            value={displayValue}
             onChange={(e) => onChange(e.target.value)}
             placeholder={
               isListening
-                ? 'Listening for voice command...'
+                ? 'Listening... speak a command (e.g. "Friday open YouTube")'
                 : 'Ask FRIDAY or type a command...'
             }
-            className="flex-1 bg-transparent py-1.5 text-sm sm:text-[15px] text-[#F4EFE6] placeholder-[#8C867A] focus:outline-none"
+            className={`flex-1 bg-transparent py-1.5 text-sm sm:text-[15px] placeholder-[#8C867A] focus:outline-none ${
+              isListening && interimTranscript ? 'text-[#FFE2A8] italic' : 'text-[#F4EFE6]'
+            }`}
           />
 
           <span className="hidden sm:inline-flex items-center rounded-lg border border-[rgba(255,200,120,0.14)] bg-white/[0.03] px-2 py-0.5 font-mono-tech text-[10px] text-[#8C867A]">
             Ctrl+K
           </span>
+
+          {isSpeaking && onStopSpeaking && (
+            <MagneticButton
+              type="button"
+              onClick={onStopSpeaking}
+              title="Stop speaking (Esc)"
+              className="flex h-10 items-center gap-1.5 rounded-2xl border border-[#FF4D2E]/50 bg-[#FF4D2E]/15 px-3 text-xs font-medium text-[#FFE2A8] hover:bg-[#FF4D2E]/25 transition-colors"
+            >
+              <Square size={12} className="fill-current" />
+              <span className="hidden sm:inline">Stop</span>
+            </MagneticButton>
+          )}
 
           {/* Voice toggle */}
           <MagneticButton

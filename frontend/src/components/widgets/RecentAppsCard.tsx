@@ -54,7 +54,7 @@ export const RecentAppsCard = ({
                     {item.name}
                   </p>
                   <p className="font-mono-tech text-[10px] text-[#8C867A]">
-                    {item.openedAt} · {item.kind === 'desktop_sim' ? 'Sim' : 'Web'}
+                    {item.openedAt} · {item.kind === 'desktop_app' ? 'App' : 'Web'}
                   </p>
                 </div>
               </div>

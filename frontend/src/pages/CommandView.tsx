@@ -7,18 +7,22 @@ import { CommandBar } from '../components/widgets/CommandBar';
 
 interface CommandViewProps {
   inputValue: string;
+  interimTranscript: string;
   onInputChange: (val: string) => void;
   onExecuteCommand: (text: string) => void;
   onToggleVoice: () => void;
+  onStopSpeaking: () => void;
   coreState: CoreState;
   speechSupported: boolean;
 }
 
 export const CommandView = ({
   inputValue,
+  interimTranscript,
   onInputChange,
   onExecuteCommand,
   onToggleVoice,
+  onStopSpeaking,
   coreState,
   speechSupported,
 }: CommandViewProps) => {
@@ -40,9 +44,11 @@ export const CommandView = ({
 
       <CommandBar
         value={inputValue}
+        interimTranscript={interimTranscript}
         onChange={onInputChange}
         onSubmit={onExecuteCommand}
         onToggleVoice={onToggleVoice}
+        onStopSpeaking={onStopSpeaking}
         coreState={coreState}
         speechSupported={speechSupported}
       />
@@ -57,7 +63,7 @@ export const CommandView = ({
                   {cmd.category}
                 </span>
                 <span className="rounded-full border border-[rgba(255,200,120,0.14)] px-2 py-0.5 font-mono-tech text-[10px] text-[#8C867A]">
-                  {cmd.kind === 'website' ? 'Live Tab' : cmd.kind === 'desktop_sim' ? 'Simulated' : 'Local'}
+                  {cmd.kind === 'website' ? 'Live Tab' : cmd.kind === 'desktop_app' ? 'Windows App' : 'Local'}
                 </span>
               </div>
 

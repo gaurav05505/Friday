@@ -13,6 +13,8 @@ const KEYS = {
 export const DEFAULT_SETTINGS: FridaySettings = {
   autoOpenWebsites: true,
   speakReplies: true,
+  continuousVoice: false,
+  computerControlEnabled: true,
   ambientParticles: true,
   soundEffects: false,
 };

@@ -63,7 +63,7 @@ export const AppHistoryView = ({
                         {item.name}
                       </p>
                       <span className="rounded-full border border-[rgba(255,200,120,0.16)] px-2 py-0.5 font-mono-tech text-[9px] uppercase text-[#FFE2A8]">
-                        {item.kind === 'desktop_sim' ? 'Simulated' : 'Website'}
+                        {item.kind === 'desktop_app' ? 'Windows App' : 'Website'}
                       </span>
                     </div>
                     <p className="font-mono-tech text-[11px] text-[#8C867A] truncate mt-0.5">
