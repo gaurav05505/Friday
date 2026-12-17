@@ -3,7 +3,9 @@ import path from 'path';
 import { FileType, screen } from '@nut-tree-fork/nut-js';
 import { createSecurityError } from './security.service.js';
 
-const CAPTURES_DIR = path.resolve(new URL('../../../captures', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+const CAPTURES_DIR = process.env.FRIDAY_DATA_DIR
+  ? path.join(path.resolve(process.env.FRIDAY_DATA_DIR), 'captures')
+  : path.resolve(new URL('../../../captures', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 
 export async function captureDesktopScreenshot({ save = true, includeBase64 = true } = {}) {
   try {

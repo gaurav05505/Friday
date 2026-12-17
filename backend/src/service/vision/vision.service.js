@@ -362,12 +362,12 @@ export async function typeIntoLocatedElement({
     return clickOutcome;
   }
 
-  await wait(160);
+  await wait(260);
   const typeOutcome = await typeText({ text, pressEnter });
 
   let verification = null;
   if (verifyAfter) {
-    await wait(450);
+    await wait(pressEnter ? 1400 : 450);
     try {
       const postDesc = await describeDesktop({
         question: `Verify whether text was entered into "${clickOutcome.element.label}".`,

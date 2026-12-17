@@ -1,3 +1,5 @@
+import { getApiBase } from './apiConfig';
+
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
 }
@@ -38,7 +40,7 @@ interface WindowWithSpeech extends Window {
   webkitSpeechRecognition?: SpeechRecognitionCtor;
 }
 
-const API_BASE = import.meta.env.DEV ? '/api' : 'http://localhost:5000/api';
+const API_BASE = getApiBase();
 const TTS_API_URL = `${API_BASE}/speak`;
 const STT_API_URL = `${API_BASE}/stt`;
 const BACKEND_TTS_TIMEOUT_MS = 1400;
@@ -530,8 +532,11 @@ export const speechService: ISpeechService = {
   },
 
   startListening({ continuous = false, onInterim, onTranscript, onError, onEnd }) {
+    const isElectron =
+      typeof window !== 'undefined' &&
+      (Boolean(window.fridayDesktop?.isElectron) || navigator.userAgent.includes('Electron'));
     const Ctor = getSpeechCtor();
-    if (preferLocalWhisper || !Ctor) {
+    if (isElectron || preferLocalWhisper || !Ctor) {
       return startLocalWhisperListening({ onInterim, onTranscript, onError, onEnd });
     }
 
@@ -573,7 +578,10 @@ export const speechService: ISpeechService = {
       if (continuous && event.error === 'no-speech') return;
 
       // Browser Web Speech API failed to reach Google speech servers -> switch seamlessly to local Whisper
-      if (event.error === 'network' && hasMediaRecorderSupport()) {
+      if (
+        (event.error === 'network' || event.error === 'service-not-allowed') &&
+        hasMediaRecorderSupport()
+      ) {
         preferLocalWhisper = true;
         handedOffToLocal = true;
         activeRecognition = null;

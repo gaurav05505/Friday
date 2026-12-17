@@ -1,6 +1,7 @@
 import type { AgentTaskEvent, AgentTaskSnapshot } from '../types/friday';
+import { getApiBase } from './apiConfig';
 
-const API_BASE = import.meta.env.DEV ? '/api/agent' : 'http://localhost:5000/api/agent';
+const API_BASE = getApiBase('/agent');
 const ACTIVE_TASK_KEY = 'friday.agent.activeTask.v1';
 
 async function post(path: string, body: Record<string, unknown> = {}): Promise<AgentTaskSnapshot> {

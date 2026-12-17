@@ -1,3 +1,5 @@
+import { getApiBase } from './apiConfig';
+
 export interface ComputerStatusResponse {
   ok: boolean;
   platform: string;
@@ -30,9 +32,7 @@ export interface ComputerActionResponse {
   [key: string]: unknown;
 }
 
-const COMPUTER_API_BASE = import.meta.env.DEV
-  ? '/api/computer'
-  : 'http://localhost:5000/api/computer';
+const COMPUTER_API_BASE = getApiBase('/computer');
 
 async function postJson<T>(endpoint: string, body: Record<string, unknown> = {}): Promise<T> {
   const res = await fetch(`${COMPUTER_API_BASE}${endpoint}`, {

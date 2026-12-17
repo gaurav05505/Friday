@@ -3,10 +3,9 @@ import type {
   VisionLocateResult,
   VisionStatusResult,
 } from '../types/friday';
+import { getApiBase } from './apiConfig';
 
-const VISION_API_BASE = import.meta.env.DEV
-  ? '/api/vision'
-  : 'http://localhost:5000/api/vision';
+const VISION_API_BASE = getApiBase('/vision');
 
 async function postVision<T>(endpoint: string, body: Record<string, unknown> = {}): Promise<T> {
   const res = await fetch(`${VISION_API_BASE}${endpoint}`, {

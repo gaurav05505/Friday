@@ -1,10 +1,13 @@
+import path from 'path';
 import { env, pipeline } from '@huggingface/transformers';
 
-// Cache Whisper weights cleanly inside backend/.cache
-env.cacheDir = new URL('../../.cache/transformers', import.meta.url).pathname.replace(
-  /^\/([A-Za-z]:)/,
-  '$1'
-);
+// Cache Whisper weights cleanly inside writable data dir when packaged, or backend/.cache in dev
+env.cacheDir = process.env.FRIDAY_DATA_DIR
+  ? path.join(path.resolve(process.env.FRIDAY_DATA_DIR), 'cache', 'transformers')
+  : new URL('../../.cache/transformers', import.meta.url).pathname.replace(
+      /^\/([A-Za-z]:)/,
+      '$1'
+    );
 
 const WHISPER_MODEL = process.env.FRIDAY_STT_MODEL || 'onnx-community/whisper-tiny.en';
 const SAMPLE_RATE = 16000;

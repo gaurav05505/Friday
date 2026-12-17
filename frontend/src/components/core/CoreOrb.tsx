@@ -6,7 +6,8 @@ interface CoreOrbProps {
   state: CoreState;
   isBooting?: boolean;
   onClick?: () => void;
-  size?: 'hero' | 'compact';
+  size?: 'hero' | 'compact' | 'orb';
+  showStatusLabel?: boolean;
 }
 
 const ORBIT_PARTICLES = Array.from({ length: 14 }, (_, i) => ({
@@ -34,13 +35,16 @@ export const CoreOrb = ({
   isBooting = false,
   onClick,
   size = 'hero',
+  showStatusLabel = true,
 }: CoreOrbProps) => {
   const prefersReduced = useReducedMotion();
 
   const dimClass =
-    size === 'compact'
-      ? 'w-[200px] h-[200px] sm:w-[230px] sm:h-[230px]'
-      : 'w-[220px] h-[220px] sm:w-[260px] sm:h-[260px] 2xl:w-[340px] 2xl:h-[340px]';
+    size === 'orb'
+      ? 'w-[74px] h-[74px]'
+      : size === 'compact'
+        ? 'w-[200px] h-[200px] sm:w-[230px] sm:h-[230px]'
+        : 'w-[220px] h-[220px] sm:w-[260px] sm:h-[260px] 2xl:w-[340px] 2xl:h-[340px]';
 
   const outerSpinDuration =
     state === 'thinking' ? 7 : state === 'listening' ? 14 : state === 'speaking' ? 11 : 28;
@@ -389,25 +393,27 @@ export const CoreOrb = ({
       </motion.div>
 
       {/* State status pill */}
-      <motion.div
-        layout
-        className="mt-1 inline-flex items-center gap-2 rounded-full border border-[rgba(255,200,120,0.16)] bg-white/[0.04] px-3.5 py-1 backdrop-blur-xl"
-      >
-        <span
-          className={`h-1.5 w-1.5 rounded-full ${
-            state === 'listening'
-              ? 'bg-[#FF4D2E] shadow-[0_0_8px_#FF4D2E] animate-ping'
-              : state === 'thinking'
-                ? 'bg-[#FFB020] shadow-[0_0_8px_#FFB020] animate-pulse'
-                : state === 'speaking'
-                  ? 'bg-[#FFE2A8] shadow-[0_0_8px_#FFE2A8] animate-pulse'
-                  : 'bg-[#FFB020] shadow-[0_0_6px_#FFB020]'
-          }`}
-        />
-        <span className="font-mono-tech text-[10px] tracking-[0.24em] text-[#FFE2A8]/90">
-          {STATE_LABELS[state]}
-        </span>
-      </motion.div>
+      {showStatusLabel && (
+        <motion.div
+          layout
+          className="mt-1 inline-flex items-center gap-2 rounded-full border border-[rgba(255,200,120,0.16)] bg-white/[0.04] px-3.5 py-1 backdrop-blur-xl"
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              state === 'listening'
+                ? 'bg-[#FF4D2E] shadow-[0_0_8px_#FF4D2E] animate-ping'
+                : state === 'thinking'
+                  ? 'bg-[#FFB020] shadow-[0_0_8px_#FFB020] animate-pulse'
+                  : state === 'speaking'
+                    ? 'bg-[#FFE2A8] shadow-[0_0_8px_#FFE2A8] animate-pulse'
+                    : 'bg-[#FFB020] shadow-[0_0_6px_#FFB020]'
+            }`}
+          />
+          <span className="font-mono-tech text-[10px] tracking-[0.24em] text-[#FFE2A8]/90">
+            {STATE_LABELS[state]}
+          </span>
+        </motion.div>
+      )}
     </div>
   );
 };

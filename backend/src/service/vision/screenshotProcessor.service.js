@@ -4,9 +4,11 @@ import Jimp from 'jimp';
 import { FileType, screen } from '@nut-tree-fork/nut-js';
 import { createSecurityError } from '../computer/security.service.js';
 
-const CAPTURES_DIR = path.resolve(
-  new URL('../../../captures', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
-);
+const CAPTURES_DIR = process.env.FRIDAY_DATA_DIR
+  ? path.join(path.resolve(process.env.FRIDAY_DATA_DIR), 'captures')
+  : path.resolve(
+      new URL('../../../captures', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+    );
 
 const MAX_VISION_IMAGE_BYTES = 950 * 1024;
 const TARGET_VISION_WIDTH = 1280;

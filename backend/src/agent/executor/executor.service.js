@@ -5,12 +5,18 @@ import { emitTaskEvent, transitionTask, isTaskCancelled } from '../memory/taskCo
 import { shouldRetryTool } from '../recovery/retryManager.js';
 import { actionApprovalSignature, requiresHumanApproval } from '../recovery/actionApproval.js';
 
-const MAX_DURATION_MS = Number(process.env.FRIDAY_AGENT_MAX_DURATION_MS || 180000);
+const MAX_DURATION_MS = Number(process.env.FRIDAY_AGENT_MAX_DURATION_MS || 240000);
 const MAX_STEPS = Number(process.env.FRIDAY_AGENT_MAX_STEPS || 12);
 const MAX_RETRIES = Number(process.env.FRIDAY_AGENT_MAX_RETRIES || 1);
 const OBSERVATION_TOOLS = new Set(['open_app', 'open_url', 'click_element', 'type_into_element', 'keyboard_press', 'mouse_click', 'mouse_scroll', 'keyboard_type']);
 const DIRECT_INPUT_TOOLS = new Set(['keyboard_type', 'keyboard_press', 'mouse_move', 'mouse_click', 'mouse_scroll']);
 const READ_ONLY_TOOLS = new Set(['describe_screen', 'analyze_screen', 'locate_element', 'get_cursor_position', 'take_screenshot']);
+
+function toolTimeoutMs(toolName) {
+  if (toolName === 'click_element' || toolName === 'type_into_element') return 75000;
+  if (toolName === 'describe_screen' || toolName === 'analyze_screen' || toolName === 'locate_element') return 45000;
+  return 30000;
+}
 async function withToolTimeout(task, operation, ms) {
   let timer;
   let timedOut = false;
@@ -144,7 +150,7 @@ export async function executeTask(task, { resume = false, replan = false } = {})
       if (DIRECT_INPUT_TOOLS.has(step.tool) && (!task.latestObservation || task.latestObservation.startsWith('Observation unavailable:'))) {
         transitionTask(task, 'OBSERVING');
         try {
-          const state = await withToolTimeout(task, dispatchAgentTool('describe_screen', { question: 'Describe the current application and focused input area before I interact with it.' }, { signal, includeBase64: false }), Math.min(25000, Math.max(1000, deadline - Date.now())));
+          const state = await withToolTimeout(task, dispatchAgentTool('describe_screen', { question: 'Describe the current application and focused input area before I interact with it.' }, { signal, includeBase64: false }), Math.min(toolTimeoutMs('describe_screen'), Math.max(1000, deadline - Date.now())));
           task.latestObservation = state?.description || state?.summary || state?.message || '';
           if (!task.latestObservation || !state?.ok) throw new Error('The current screen could not be verified.');
           emitTaskEvent(task, 'observation_received', { step: i + 1, observation: task.latestObservation });
@@ -165,7 +171,7 @@ export async function executeTask(task, { resume = false, replan = false } = {})
         task.approvedActionSignature = null;
         emitTaskEvent(task, 'tool_called', { step: i + 1, tool: step.tool });
         try {
-          result = await withToolTimeout(task, dispatchAgentTool(step.tool, step.args, { signal, includeBase64: false }), Math.min(30000, Math.max(1000, deadline - Date.now())));
+          result = await withToolTimeout(task, dispatchAgentTool(step.tool, step.args, { signal, includeBase64: false }), Math.min(toolTimeoutMs(step.tool), Math.max(1000, deadline - Date.now())));
           task.history.push({ step: i + 1, tool: step.tool, ok: result?.ok !== false, result: result?.message || result?.summary || 'Tool completed.' });
           if (result?.ok === true && !READ_ONLY_TOOLS.has(step.tool)) task.successfulActions.push({ identity: actionIdentity(step), tool: step.tool, description: step.description });
           emitTaskEvent(task, 'tool_completed', { step: i + 1, tool: step.tool, ok: result?.ok !== false, result: publicResult(result) });
@@ -189,14 +195,31 @@ export async function executeTask(task, { resume = false, replan = false } = {})
       checkStop(task, deadline);
       await waitIfPaused(task);
       if (OBSERVATION_TOOLS.has(step.tool)) {
-        transitionTask(task, 'OBSERVING');
-        try {
-          const observation = await withToolTimeout(task, dispatchAgentTool('describe_screen', { question: `Did this action succeed? Expected: ${step.successCondition}` }, { signal, includeBase64: false }), Math.min(25000, Math.max(1000, deadline - Date.now())));
-          task.latestObservation = observation?.description || observation?.summary || observation?.message || JSON.stringify(observation).slice(0, 1500);
+        if (result?.verification?.ok && result?.verification?.observation) {
+          task.latestObservation = result.verification.observation;
           emitTaskEvent(task, 'observation_received', { step: i + 1, observation: task.latestObservation });
-        } catch (error) { task.latestObservation = `Observation unavailable: ${error.message}`; }
+        } else {
+          transitionTask(task, 'OBSERVING');
+          try {
+            const observation = await withToolTimeout(task, dispatchAgentTool('describe_screen', { question: `Did this action succeed? Expected: ${step.successCondition}` }, { signal, includeBase64: false }), Math.min(toolTimeoutMs('describe_screen'), Math.max(1000, deadline - Date.now())));
+            task.latestObservation = observation?.description || observation?.summary || observation?.message || JSON.stringify(observation).slice(0, 1500);
+            emitTaskEvent(task, 'observation_received', { step: i + 1, observation: task.latestObservation });
+          } catch (error) { task.latestObservation = `Observation unavailable: ${error.message}`; }
+        }
       }
-      const evaluation = await evaluateStep({ objective: task.objective, step, result, history: task.history, observation: task.latestObservation }, signal);
+      const evaluation = await evaluateStep(
+        {
+          objective: task.objective,
+          step,
+          stepNumber: i + 1,
+          totalSteps: task.plan.length,
+          nextStep: task.plan[i + 1] || null,
+          result,
+          history: task.history,
+          observation: task.latestObservation,
+        },
+        signal
+      );
       task.objectiveVerified = evaluation.complete === true;
       if (evaluation.complete && evaluation.message) task.finalSummary = evaluation.message;
       if (result?.ok === false && evaluation.success) {
@@ -219,10 +242,27 @@ export async function executeTask(task, { resume = false, replan = false } = {})
         break;
       }
       if (task.state === 'OBSERVING') transitionTask(task, 'EXECUTING');
-      if ((evaluation.needsReplan || evaluation.nextStepValid === false) && i < task.plan.length - 1) {
+      const shouldReplanForRemainingWork =
+        (evaluation.needsReplan && i < task.plan.length - 1) ||
+        (evaluation.nextStepValid === false && i < task.plan.length - 1) ||
+        (!evaluation.complete && i === task.plan.length - 1);
+      if (shouldReplanForRemainingWork) {
+        if (replans >= 1) {
+          if (i === task.plan.length - 1) break;
+          task.finalResult = 'The desktop changed again after replanning. I stopped safely.';
+          transitionTask(task, 'FAILED');
+          emitTaskEvent(task, 'task_failed', { message: task.finalResult });
+          return;
+        }
         transitionTask(task, 'RECOVERING');
-        emitTaskEvent(task, 'recovery_started', { step: i + 1, message: evaluation.message || 'The next planned step no longer fits the current screen.' });
-        if (replans >= 1) { task.finalResult = 'The desktop changed again after replanning. I stopped safely.'; transitionTask(task, 'FAILED'); emitTaskEvent(task, 'task_failed', { message: task.finalResult }); return; }
+        emitTaskEvent(task, 'recovery_started', {
+          step: i + 1,
+          message:
+            evaluation.message ||
+            (i === task.plan.length - 1
+              ? 'Objective still needs another step on the current screen.'
+              : 'The next planned step no longer fits the current screen.'),
+        });
         if (!await prepareRevisedPlan(task, signal)) return;
         replans++; i = -1;
       }

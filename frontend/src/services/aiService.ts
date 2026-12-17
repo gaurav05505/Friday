@@ -1,4 +1,5 @@
 import type { ComputerToolEvent, PendingConfirmation } from '../types/friday';
+import { getApiBase } from './apiConfig';
 
 export interface ChatHistoryMessage {
   role: 'user' | 'assistant';
@@ -22,7 +23,7 @@ export interface IAiService {
   ): Promise<void>;
 }
 
-const API_BASE = import.meta.env.DEV ? '/api' : 'http://localhost:5000/api';
+const API_BASE = getApiBase();
 const AI_API_URL = `${API_BASE}/ask`;
 const AI_STREAM_URL = `${API_BASE}/ask/stream`;
 const AI_TIMEOUT_MS = 35000;

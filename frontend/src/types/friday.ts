@@ -244,3 +244,69 @@ export interface ToastNotice {
   subtitle?: string;
   tone: 'gold' | 'ember';
 }
+
+export interface DesktopShortcutStatusEntry {
+  accelerator: string;
+  ok: boolean;
+  error: string | null;
+}
+
+export interface FridayDesktopState {
+  isElectron: boolean;
+  appVersion: string;
+  expanded: boolean;
+  overlayVisible: boolean;
+  assistantEnabled: boolean;
+  launchOnStartup: boolean;
+  shortcuts: {
+    toggleOverlay: string;
+    activateVoice: string;
+  };
+  shortcutStatus: {
+    toggleOverlay: DesktopShortcutStatusEntry;
+    activateVoice: DesktopShortcutStatusEntry;
+  };
+  overlayBounds: { x: number; y: number };
+  backend: {
+    status: 'stopped' | 'starting' | 'owned' | 'external' | 'error';
+    backendUrl: string;
+    port: number;
+    pid: number | null;
+    error: string | null;
+  };
+}
+
+export type FridayDesktopAction =
+  | { type: 'focus-input' }
+  | { type: 'activate-voice' }
+  | { type: 'emergency-stop' }
+  | { type: 'navigate-section'; section: NavSection };
+
+export interface FridayDesktopBridge {
+  isElectron: true;
+  backendUrl?: string;
+  getState: () => Promise<FridayDesktopState>;
+  setExpanded: (expanded: boolean) => Promise<FridayDesktopState>;
+  hideOverlay: () => Promise<FridayDesktopState>;
+  showOrb: () => Promise<FridayDesktopState>;
+  moveOverlayBy: (dx: number, dy: number) => Promise<FridayDesktopState>;
+  resetOverlayPosition: () => Promise<FridayDesktopState>;
+  openDashboard: (section?: NavSection) => Promise<FridayDesktopState>;
+  updateSettings: (patch: {
+    assistantEnabled?: boolean;
+    launchOnStartup?: boolean;
+    overlayVisible?: boolean;
+    shortcuts?: { toggleOverlay?: string; activateVoice?: string };
+  }) => Promise<FridayDesktopState>;
+  restartBackend: () => Promise<FridayDesktopState>;
+  emergencyStop: () => Promise<FridayDesktopState>;
+  quitApp: () => Promise<void>;
+  onStateChange: (cb: (state: FridayDesktopState) => void) => () => void;
+  onAction: (cb: (action: FridayDesktopAction) => void) => () => void;
+}
+
+declare global {
+  interface Window {
+    fridayDesktop?: FridayDesktopBridge;
+  }
+}

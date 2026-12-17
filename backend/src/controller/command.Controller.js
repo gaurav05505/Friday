@@ -1,5 +1,15 @@
 import { askAIWithDetails, streamAIWithTools } from '../service/ai.service.js';
 
+export const handleHealth = (_req, res) => {
+  return res.json({
+    ok: true,
+    service: 'friday-backend',
+    pid: process.pid,
+    port: Number(process.env.PORT || 5000),
+    uptimeSeconds: Math.round(process.uptime()),
+  });
+};
+
 export const handleCommand = async (req, res) => {
   const rawCommand = String(req.body?.command || '');
   const cmd = rawCommand.toLowerCase().trim();

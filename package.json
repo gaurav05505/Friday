@@ -1,0 +1,72 @@
+{
+  "name": "friday-desktop",
+  "version": "1.0.0",
+  "description": "FRIDAY — Persistent Windows Desktop AI Assistant & Floating Command Overlay",
+  "main": "electron/main.mjs",
+  "type": "module",
+  "author": "FRIDAY Desktop",
+  "license": "ISC",
+  "scripts": {
+    "dev": "node electron/dev.mjs",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "start": "npm --prefix frontend run build && electron .",
+    "electron": "electron .",
+    "typecheck": "npm --prefix frontend run typecheck",
+    "lint": "npm --prefix frontend run lint",
+    "build:frontend": "npm --prefix frontend run build",
+    "icons": "node electron/scripts/generate-icons.mjs",
+    "pack:win": "npm run icons && npm --prefix frontend run build && electron-builder --win --dir",
+    "dist:win": "npm run icons && npm --prefix frontend run build && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.friday.desktop",
+    "productName": "FRIDAY",
+    "copyright": "Copyright © 2026 FRIDAY",
+    "afterPack": "electron/scripts/afterPack.cjs",
+    "directories": {
+      "output": "release",
+      "buildResources": "electron/assets"
+    },
+    "files": [
+      "electron/**/*",
+      "frontend/dist/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "backend",
+        "to": "backend",
+        "filter": [
+          "**/*",
+          "!captures/**",
+          "!.cache/**",
+          "!*.log"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "electron/assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "FRIDAY"
+    }
+  }
+}

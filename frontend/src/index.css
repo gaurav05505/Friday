@@ -24,6 +24,14 @@
     min-height: 100vh;
     margin: 0;
   }
+
+  html.friday-overlay-mode,
+  html.friday-overlay-mode body,
+  html.friday-overlay-mode #root {
+    background: transparent !important;
+    background-color: transparent !important;
+    overflow: hidden;
+  }
 }
 
 .font-display {

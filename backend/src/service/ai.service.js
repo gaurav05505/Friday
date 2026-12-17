@@ -24,6 +24,7 @@ const SYSTEM_PROMPT = [
   '- Casual personality applies ONLY to your spoken/written replies — keep all tool names and JSON tool arguments strictly clean, literal, and machine-readable.',
   '- Use open_url for websites or web apps (e.g. "open whatsapp web" -> https://web.whatsapp.com, ChatGPT -> https://chatgpt.com, Notion, docs) so they open in Brave instead of launching Chrome. Only open Chrome via open_app if explicitly requested.',
   '- Use describe_screen or analyze_screen when asked what is on the screen, which app is open, or what error is shown. Use locate_element to find UI controls without clicking. Use click_element or type_into_element to click or type into visible UI targets.',
+  '- ACTION ENFORCEMENT: When the user asks you to search, type, click, open, scroll, or interact with the screen or a web page (such as Gemini, ChatGPT, Google, YouTube, or WhatsApp), you MUST execute a real tool in THIS turn BEFORE answering. If a search or chat input box (e.g. Ask Gemini, ChatGPT prompt box, Google search bar) is visible on screen, use type_into_element with pressEnter: true; if the user wants a web search tab or no input box is visible on screen, use open_url. NEVER reply claiming "Search sent", "Typed", "Clicked", or "Done" unless a tool ran in THIS turn and returned ok: true.',
   '- For multi-step app requests (e.g. opening an app and typing text or running a calculation), run tool steps sequentially. Pass newDocument: true to open_app (or press ["ctrl", "n"]) before typing when asked for a new note, tab, or blank file.',
   '- Never invent coordinates or claim any action worked unless the tool confirmed ok: true. If a target is missing, ambiguous, low-confidence, or blocked, state it plainly.',
   '- For normal conversation or general questions, reply directly without calling tools.',
@@ -60,7 +61,15 @@ function sanitizeHistory(history) {
     : [];
 }
 
-function buildParams(messages, stream, withTools = false) {
+function requiresActionTool(prompt) {
+  const clean = String(prompt || '').trim();
+  if (!clean) return false;
+  return /^(?:(?:hey|ok|hi|yo)\s+friday[\s,]+)?(?:(?:now|please|pls|just|can\s+you|could\s+you|will\s+you|go\s+ahead\s+and)\s+)*(?:(?:open\s+(?!source\b|ended\b)\S+)|(?:search\s+(?!algorithms?\b|engines?\b|trees?\b|complexity\b)\S+)|(?:google\s+\S+)|(?:look\s+up\s+\S+)|(?:type\s+\S+)|(?:write\s+\S+)|(?:click\s+\S+)|(?:scroll\s+\S+)|(?:press\s+\S+)|take\s+(?:a\s+)?screenshot|describe\s+(?:my\s+)?screen|what\s+is\s+(?:currently\s+)?on\s+my\s+screen|find\s+the\s+\S+|locate\s+(?:the\s+)?\S+)/i.test(
+    clean
+  );
+}
+
+function buildParams(messages, stream, withTools = false, toolChoice = 'auto') {
   const params = {
     model: MODEL,
     messages,
@@ -71,7 +80,7 @@ function buildParams(messages, stream, withTools = false) {
   };
   if (withTools) {
     params.tools = AI_COMPUTER_TOOLS;
-    params.tool_choice = 'auto';
+    params.tool_choice = toolChoice;
   }
   return params;
 }
@@ -154,11 +163,13 @@ export async function* streamAIWithTools(prompt, history = [], externalSignal) {
   ];
 
   try {
+    const forceFirstRoundTool = requiresActionTool(prompt);
+
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       if (internalController.signal.aborted) break;
 
       const stream = await client.chat.completions.create(
-        buildParams(messages, true, true),
+        buildParams(messages, true, true, round === 0 && forceFirstRoundTool ? 'required' : 'auto'),
         { signal: internalController.signal }
       );
 
