@@ -414,13 +414,29 @@ function speakWithBrowserFallback(
   }
 }
 
+function cleanTextForSpeech(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/^\s*#{1,6}\s+/gm, '')
+    .replace(/^\s*[-*•]\s+/gm, '')
+    .replace(/[*~#>]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function playSegment(
   text: string,
   generation: number,
   onSegmentEnd: () => void,
   onBlocked?: () => void
 ) {
-  const trimmed = text.trim();
+  const trimmed = cleanTextForSpeech(text);
   if (!trimmed || generation !== queueGeneration) {
     onSegmentEnd();
     return;
@@ -626,7 +642,7 @@ export const speechService: ISpeechService = {
   },
 
   speak(text, onEnd, onBlocked) {
-    const trimmed = text.trim();
+    const trimmed = cleanTextForSpeech(text);
     if (!trimmed) {
       onEnd?.();
       return;
@@ -639,7 +655,7 @@ export const speechService: ISpeechService = {
   },
 
   enqueueSpeech(text, onQueueIdle, onBlocked) {
-    const trimmed = text.trim();
+    const trimmed = cleanTextForSpeech(text);
     if (!trimmed) return;
 
     if (onQueueIdle) {

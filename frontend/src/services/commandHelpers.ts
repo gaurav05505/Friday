@@ -35,6 +35,8 @@ export function formatToolLabel(tool: string, args?: Record<string, unknown>): s
   switch (tool) {
     case 'open_app':
       return `Opening ${String(args?.app || args?.targetPath || 'app')}`;
+    case 'focus_app':
+      return `Focusing ${String(args?.app || 'app')}`;
     case 'open_url':
       return `Opening ${String(args?.title || args?.url || 'website')}`;
     case 'mouse_move':
